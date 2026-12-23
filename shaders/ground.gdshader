@@ -1,21 +1,22 @@
 shader_type spatial;
+render_mode specular_disabled;
+uniform sampler2D grass : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D grass2 : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D dirt : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D dirt_n : hint_normal, filter_linear_mipmap, repeat_enable;
+// R: toprak, B: renk oynaması (World._mask)
+uniform sampler2D mask : filter_linear, repeat_disable;
+uniform vec4 area;
 varying vec3 wp;
-float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-float n(vec2 p) {
-	vec2 i = floor(p), f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y);
-}
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; TANGENT = vec3(1, 0, 0); BINORMAL = vec3(0, 0, 1); }
 void fragment() {
-	float a = n(wp.xz * 0.12) * 0.6 + n(wp.xz * 0.55) * 0.4;
-	vec3 col = mix(vec3(0.17, 0.36, 0.12), vec3(0.30, 0.49, 0.17), a);
-	// Müşterilerin yürüdüğü yol ve kapıya giden patika
-	float w = n(wp.xz * 0.4) * 0.7;
-	float road = smoothstep(3.3, 2.7, abs(wp.z - 74.0) + w);
-	float path = smoothstep(2.4, 1.8, abs(wp.z - 58.0) + w) * step(-9.0, wp.x) * step(wp.x, 144.0);
-	col = mix(col, mix(vec3(0.60, 0.46, 0.27), vec3(0.68, 0.55, 0.34), a), max(road, path * 0.85));
-	ALBEDO = col;
+	vec2 p = wp.xz;
+	vec3 k = texture(mask, (p - area.xy) / area.zw).rgb;
+	vec3 g = mix(texture(grass, p * 0.33).rgb, texture(grass, p.yx * 0.071).rgb, 0.4) * vec3(0.52, 0.64, 0.34);
+	vec3 g2 = texture(grass2, p * 0.27).rgb * vec3(0.60, 0.68, 0.42);
+	vec3 d = texture(dirt, p * 0.36).rgb;
+	float m = smoothstep(0.38, 0.62, k.r + (d.g - 0.3) * 0.5 * step(0.02, k.r));
+	ALBEDO = mix(mix(g, g2, smoothstep(0.35, 0.7, k.b)) * mix(0.78, 1.15, k.b), d * vec3(1.12, 1.06, 0.98), m);
+	NORMAL_MAP = mix(vec3(0.5, 0.5, 1.0), texture(dirt_n, p * 0.36).rgb, m);
 	ROUGHNESS = 1.0;
-	SPECULAR = 0.1;
 }

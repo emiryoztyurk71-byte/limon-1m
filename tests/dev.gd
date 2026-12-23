@@ -12,6 +12,7 @@ func _ready() -> void:
 	if a.has("shots"): await shots()
 	if a.has("play"): await play()
 	if a.has("perf"): await perf()
+	if a.has("abl"): await abl()
 	get_tree().quit()
 
 func wait(t: float) -> void: await get_tree().create_timer(t).timeout
@@ -161,3 +162,43 @@ func perf() -> void:
 			print("kalite %d  %-10s %d FPS  en kotu %.0f ms  tri %d  cizim %d  cpu %.1f fizik %.1f" % [q, v[0], (Engine.get_frames_drawn() - f) * 1000 / (Time.get_ticks_msec() - t), worst, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.TIME_PROCESS) * 1000, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000])
 			G.players[1].use = false
 			w.player.set_physics_process(true)
+
+func _fps() -> float:
+	await wait(0.4)
+	var f := Engine.get_frames_drawn(); var t := Time.get_ticks_msec()
+	await wait(1.2)
+	return (Engine.get_frames_drawn() - f) * 1000.0 / (Time.get_ticks_msec() - t)
+
+## Hangi parçanın kaç ms tuttuğunu, tek tek gizleyerek bulur.
+func abl() -> void:
+	G.start_host(false, false); w.enter()
+	Engine.max_fps = 0
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Ui.cfg.kalite = 1; w.quality(1)
+	pose(Vector3(1, .1, 48), 0.0, 0.0)
+	await wait(3.0)
+	var g := {agac = [], ot = [w._grass], insan = [], golge = [w._sun], dag = w.mount, geri = [], el = [w.player]}
+	for c in w.get_children():
+		if not (c is Node3D) or c in w.mount or c == w.player or c == w._grass or c == w._sun: continue
+		if c is MultiMeshInstance3D and c.multimesh.instance_count in [130, 80, 90, 380, 240]: g.agac.append(c)
+		elif not c.find_children("*", "Skeleton3D", true, false).is_empty(): g.insan.append(c)
+		elif c.visible: g.geri.append(c)
+	for k in g:
+		var ms: Array = []
+		for r in 5:
+			var a := await _fps()
+			for c in g[k]:
+				if c is DirectionalLight3D: c.shadow_enabled = false
+				else: c.visible = false
+			var b := await _fps()
+			for c in g[k]:
+				if c is DirectionalLight3D: c.shadow_enabled = true
+				else: c.visible = true
+			ms.append(1000 / a - 1000 / b)
+		ms.sort()
+		print("%s: %.1f ms (ortanca)  aralik %.1f..%.1f  parca %d" % [k, ms[2], ms[0], ms[4], g[k].size()])
+	print("temel %.0f FPS" % await _fps())
+	w._sun.shadow_enabled = false
+	print("golge yok %.0f" % await _fps())
+	get_viewport().msaa_3d = Viewport.MSAA_DISABLED
+	print("msaa yok %.0f" % await _fps())

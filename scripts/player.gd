@@ -1,9 +1,7 @@
 class_name Player extends CharacterBody3D
 ## Yerel oyuncu: hareket, kamera, eldeki alet ve etkileşim.
 
-const VAC_POS := Vector3(0.40, -0.40, -0.78)
-const SKIN := Color(0.98, 0.72, 0.55)
-const SLEEVE := Color(0.20, 0.50, 0.42)
+const VAC_POS := Vector3(0.34, -0.42, -0.62)
 var cam: Camera3D
 var tool := 0
 var clicks := 0
@@ -42,87 +40,46 @@ func _ready() -> void:
 	_view = Node3D.new()
 	cam.add_child(_view)
 	_build_view()
-	_view.scale = Vector3.ONE * 0.8
 	refresh_tools()
 
 # ---------------------------------------------------------------- eldekiler
 
-static func make_shovel(parent: Node) -> Node3D:
-	var n := Node3D.new()
-	parent.add_child(n)
-	var h := Kit.cyl(n, 0.025, 0.025, 1.0, Vector3(0, 0, 0.1), Color(0.66, 0.42, 0.24), 8)
-	h.rotation.x = PI / 2
-	Kit.box(n, Vector3(0.2, 0.04, 0.04), Vector3(0, 0, 0.6), Color(0.66, 0.42, 0.24))
-	var b := Kit.box(n, Vector3(0.34, 0.025, 0.42), Vector3(0, -0.02, -0.58), Color(0.72, 0.76, 0.84))
-	b.rotation.x = 0.12
-	for x in [-0.17, 0.17]: Kit.box(n, Vector3(0.025, 0.08, 0.42), Vector3(x, 0.01, -0.58), Color(0.62, 0.66, 0.76))
-	return n
 
-static func make_vacuum(parent: Node) -> Node3D:
-	var n := Node3D.new()
-	parent.add_child(n)
-	var tank := Kit.cyl(n, 0.13, 0.13, 0.36, Vector3(0, 0.02, 0.1), Color(0.95, 0.55, 0.16), 12)
-	tank.rotation.x = PI / 2
-	var ring := Kit.cyl(n, 0.137, 0.137, 0.05, Vector3(0, 0.02, 0.0), Color(0.30, 0.33, 0.50), 12)
-	ring.rotation.x = PI / 2
-	var hose := Kit.cyl(n, 0.055, 0.055, 0.4, Vector3(0, 0, -0.26), Color(0.30, 0.33, 0.50), 10)
-	hose.rotation.x = PI / 2
-	var mouth := Kit.cyl(n, 0.14, 0.06, 0.16, Vector3(0, 0, -0.52), Color(0.85, 0.88, 0.95), 12)
-	mouth.rotation.x = -PI / 2
-	Kit.box(n, Vector3(0.05, 0.16, 0.07), Vector3(0, -0.15, 0.12), Color(0.30, 0.33, 0.50))
-	return n
 
-func _arm(parent: Node, pos: Vector3) -> void:
-	var a := Node3D.new()
-	parent.add_child(a)
-	a.position = pos
-	Kit.box(a, Vector3(0.11, 0.11, 0.14), Vector3.ZERO, SKIN)
-	Kit.box(a, Vector3(0.14, 0.14, 0.4), Vector3(0, -0.02, 0.26), SLEEVE)
+
+
+func _arm(parent: Node, curl: float, xf: Transform3D) -> void:
+	# El modelinde önkol -X'e, parmaklar +X'e bakar; -Z ileri olacak şekilde çevrilir.
+	var m := MeshInstance3D.new()
+	m.mesh = Look.hand("m06", curl)
+	m.transform = xf * Transform3D(Basis(Vector3.UP, PI / 2), Vector3.ZERO)
+	parent.add_child(m)
 
 func _build_view() -> void:
 	var hand := Node3D.new()
 	_view.add_child(hand)
-	hand.position = Vector3(0.30, -0.27, -0.55)
-	hand.rotation = Vector3(0.25, 0.2, 0)
-	_arm(hand, Vector3.ZERO)
-	for i in 3: Kit.box(hand, Vector3(0.03, 0.035, 0.09), Vector3(-0.037 + i * 0.037, 0.03, -0.1), SKIN)
-	var sh := make_shovel(_view)
-	sh.position = Vector3(0.30, -0.28, -0.62)
-	sh.rotation = Vector3(-0.1, 0.18, 0.1)
-	_arm(sh, Vector3(0.0, 0.0, 0.25))
-	var v := make_vacuum(_view)
-	v.position = VAC_POS
-	v.rotation = Vector3(0.06, 0.12, 0)
-	_arm(v, Vector3(0.0, -0.16, 0.16))
+	_arm(hand, 0.45, Transform3D(Basis.from_euler(Vector3(0.25, 0.25, 0)), Vector3.ZERO))
+	var sh := Props.shovel(_view)
+	_arm(sh, 1.25, Transform3D(Basis.from_euler(Vector3(0.5, 0.5, 0.3)), Vector3(0.02, 0.04, 0.12)))
+	var v := Props.vacuum(_view)
+	_arm(v, 1.25, Transform3D(Basis.from_euler(Vector3(0.35, 0.3, 0)), Vector3(0.01, 0.235, 0.17)))
 	_tools = [hand, sh, v]
 	_basket = Node3D.new()
 	_view.add_child(_basket)
-	_basket.position = Vector3(-0.47, -0.50, -0.86)
-	_basket.rotation = Vector3(0.3, 0.3, 0)
-	var wood := Color(0.72, 0.47, 0.26)
-	var body := Kit.cyl(_basket, 0.17, 0.12, 0.17, Vector3.ZERO, wood, 12)
-	(body.mesh as CylinderMesh).cap_top = false
-	body.material_override = Kit.mat(wood).duplicate()
-	(body.material_override as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
-	for y in [-0.05, 0.03, 0.085]:
-		var t := TorusMesh.new()
-		var r: float = 0.135 + (y + 0.05) * 0.28
-		t.inner_radius = r - 0.006
-		t.outer_radius = r + 0.016
-		t.rings = 14
-		t.ring_segments = 5
-		Kit._mi(_basket, t, Vector3(0, y, 0), wood.darkened(0.18))
+	_basket.position = Vector3(-0.40, -0.46, -0.80)
+	_basket.rotation = Vector3(0.32, 0.35, 0)
+	_basket.scale = Vector3.ONE * 0.8
+	Look.put(_basket, "wicker_basket_01", Vector3(0, -0.1, 0), 0.17)
 	_fill = MultiMesh.new()
 	_fill.transform_format = MultiMesh.TRANSFORM_3D
-	_fill.instance_count = 34
+	_fill.instance_count = 60
 	_fill.visible_instance_count = 0
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
-	for i in 34:
-		var lay := i / 9
-		var a := i * 2.4
-		var rr: float = sqrt((i % 9 + 0.4) / 9.0) * (0.12 - lay * 0.018)
-		_fill.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(rng.randf() * 6, rng.randf() * 6, 0)).scaled(Vector3.ONE * 0.2), Vector3(cos(a) * rr, -0.05 + lay * 0.045, sin(a) * rr)))
+	for i in 60:
+		var lay := i / 20
+		_fill.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(rng.randf() * 6, rng.randf() * 6, 0)).scaled(Vector3.ONE * 0.2),
+			Vector3((i % 5 - 2) * 0.072 + rng.randf_range(-0.035, 0.035), -0.055 + lay * 0.045 + rng.randf_range(-0.015, 0.015), ((i / 5) % 4 - 1.5) * 0.068 + rng.randf_range(-0.03, 0.03))))
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = _fill
 	_basket.add_child(mi)
@@ -263,8 +220,8 @@ func _process(dt: float) -> void:
 		if tool == 1: Sfx.play("kaz")
 	_swing = move_toward(_swing, 0.0, dt * (5.0 if tool == 0 else 2.6))
 	var k := sin(_swing * PI)
-	_tools[0].position = Vector3(0.40, -0.40 + k * 0.10, -0.72 - k * 0.28)
-	_tools[1].position = Vector3(0.38, -0.36 - k * 0.10, -0.72 - k * 0.34)
+	_tools[0].position = Vector3(0.27, -0.27 + k * 0.05, -0.48 - k * 0.25)
+	_tools[1].position = Vector3(0.28, -0.34 - k * 0.10, -0.72 - k * 0.3)
 	_tools[1].rotation.x = -0.1 - k * 0.55
 	var shake := Vector3.ZERO
 	var sucking := using and tool == 2
@@ -278,8 +235,8 @@ func _process(dt: float) -> void:
 	if me.is_empty(): return
 	var w := G.weight(me)
 	var full := float(w) / G.cap()
-	_fill.mesh = Kit.fruit(1 if me.carry[1] * 5 > me.carry[0] else 0, false)
-	_fill.visible_instance_count = 0 if w == 0 else clampi(ceili(full * 34), 1, 34)
+	_fill.mesh = Kit.fruit(1 if me.carry[1] * 5 > me.carry[0] else 0, true)
+	_fill.visible_instance_count = 0 if w == 0 else clampi(ceili(full * 60), 1, 60)
 
 func _exit_tree() -> void:
 	Sfx.vac.volume_db = -60.0

@@ -27,6 +27,7 @@ var near_d := 12.0
 var mid_d := 34.0
 var budget_us := 2500
 var mesh_near: Mesh
+var pile_mat: ShaderMaterial
 var mesh_mid: Mesh
 
 func setup(s: int) -> void:
@@ -50,6 +51,7 @@ func setup(s: int) -> void:
 			_idx.append_array([a, a + 1, a + CH + 1, a + 1, a + CH + 2, a + CH + 1])
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/pile.gdshader")
+	pile_mat = mat
 	mat.set_shader_parameter("cell", cell)
 	mat.set_shader_parameter("origin", Vector2(ox, oz))
 	mat.set_shader_parameter("base", Kit.COL[s])

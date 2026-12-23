@@ -187,6 +187,7 @@ func _ready() -> void:
 	G.left.connect(func(why: String): show_menu(); _toast(why, false))
 	apply_cfg()
 	show_menu()
+	if OS.get_cmdline_user_args().has("--oda"): _start.call_deferred(G.has_save(), true)
 
 func _build_hud() -> void:
 	_hud = Control.new()
@@ -306,7 +307,7 @@ func show_menu() -> void:
 	_btn(b, "Arkadaşınla oyna", _friend)
 	_btn(b, "Ayarlar", _settings)
 	_btn(b, "Çıkış", func(): get_tree().quit())
-	_lbl(b, "Sürüm %s · Modeller ve sesler: Kenney (CC0)" % D.VERSION, 15, 500, Color(INK, 0.7))
+	_lbl(b, "Sürüm %s · Poly Haven, Kenney (CC0), Microsoft Rocketbox (MIT)" % D.VERSION, 15, 500, Color(INK, 0.7))
 	first.grab_focus()
 
 func _confirm_new(net: bool) -> void:
@@ -619,4 +620,4 @@ func _input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and G.playing and not busy() and DisplayServer.get_name() != "headless" and OS.get_cmdline_user_args().is_empty(): _pause()
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and G.playing and not busy() and DisplayServer.get_name() != "headless" and OS.get_cmdline_user_args() in [PackedStringArray(), PackedStringArray(["--oda"])]: _pause()

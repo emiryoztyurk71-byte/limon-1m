@@ -1,7 +1,7 @@
 class_name D
 ## Oyunun tüm denge değerleri burada.
 
-const VERSION := "1.0.0"
+const VERSION := "1.1.0"
 const PORT := 24545
 const LIMON := 0
 const KARPUZ := 1

@@ -1,60 +1,8 @@
 class_name Kit
 ## Model ve malzeme yardımcıları.
 
-const COL := [Color(1.0, 0.76, 0.05), Color(0.20, 0.50, 0.15)]
+const COL := [Color(0.83, 0.64, 0.10), Color(0.42, 0.52, 0.27)]
 static var _cache := {}
-
-static func scene(path: String) -> Node3D:
-	return (load("res://assets/%s.glb" % path) as PackedScene).instantiate()
-
-static func put(parent: Node, path: String, pos: Vector3, scl := 1.0, yaw := 0.0) -> Node3D:
-	var s := scene(path)
-	s.position = pos
-	s.scale = Vector3.ONE * scl
-	s.rotation.y = yaw
-	parent.add_child(s)
-	return s
-
-static func mesh(path: String) -> Mesh:
-	if not _cache.has(path):
-		var s := scene(path)
-		var l := s.find_children("*", "MeshInstance3D", true, false)
-		_cache[path] = (l[0] as MeshInstance3D).mesh
-		s.free()
-	return _cache[path]
-
-static func mat(c: Color, rough := 0.8) -> StandardMaterial3D:
-	var k := "m%s%s" % [c.to_html(), rough]
-	if not _cache.has(k):
-		var m := StandardMaterial3D.new()
-		m.albedo_color = c
-		m.roughness = rough
-		if c.a < 1.0:
-			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_cache[k] = m
-	return _cache[k]
-
-static func box(parent: Node, size: Vector3, pos: Vector3, c: Color) -> MeshInstance3D:
-	var b := BoxMesh.new()
-	b.size = size
-	return _mi(parent, b, pos, c)
-
-static func cyl(parent: Node, r1: float, r2: float, h: float, pos: Vector3, c: Color, seg := 14) -> MeshInstance3D:
-	var b := CylinderMesh.new()
-	b.top_radius = r1
-	b.bottom_radius = r2
-	b.height = h
-	b.radial_segments = seg
-	b.rings = 1
-	return _mi(parent, b, pos, c)
-
-static func _mi(parent: Node, m: Mesh, pos: Vector3, c: Color) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = m
-	mi.material_override = mat(c)
-	mi.position = pos
-	parent.add_child(mi)
-	return mi
 
 static func solid(parent: Node, size: Vector3, pos: Vector3) -> void:
 	var b := StaticBody3D.new()
@@ -105,51 +53,26 @@ static func _lathe(prof: Array, seg: int) -> SurfaceTool:
 static func fruit(s: int, near: bool) -> Mesh:
 	var key := "f%d%s" % [s, near]
 	if _cache.has(key): return _cache[key]
-	var st: SurfaceTool
-	if s == D.LIMON:
-		if near:
-			st = SurfaceTool.new()
-			var src := mesh("food/lemon")
-			var bb := src.get_aabb()
-			var k := 0.39 / bb.size.y
-			st.append_from(src, 0, Transform3D(Basis.from_scale(Vector3.ONE * k), -bb.get_center() * k))
-		else:
-			st = _lathe([Vector2(-0.19, 0), Vector2(-0.075, 0.145), Vector2(0.075, 0.145), Vector2(0.19, 0)], 6)
+	var out: Mesh
+	if s == D.LIMON: out = Look.lemon(200 if near else 30)
 	elif near:
-		st = _lathe([Vector2(-0.40, 0), Vector2(-0.34, 0.17), Vector2(-0.18, 0.30), Vector2(0, 0.335), Vector2(0.18, 0.30), Vector2(0.34, 0.17), Vector2(0.40, 0)], 11)
-	else:
-		st = _lathe([Vector2(-0.38, 0), Vector2(-0.17, 0.31), Vector2(0.17, 0.31), Vector2(0.38, 0)], 7)
+		out = _lathe([Vector2(-0.40, 0), Vector2(-0.385, 0.09), Vector2(-0.33, 0.185), Vector2(-0.24, 0.265), Vector2(-0.12, 0.32), Vector2(0, 0.335), Vector2(0.12, 0.32), Vector2(0.24, 0.265), Vector2(0.33, 0.185), Vector2(0.385, 0.09), Vector2(0.40, 0)], 18).commit()
+	else: out = _lathe([Vector2(-0.39, 0), Vector2(-0.28, 0.23), Vector2(0, 0.335), Vector2(0.28, 0.23), Vector2(0.39, 0)], 8).commit()
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/fruit.gdshader")
-	m.set_shader_parameter("base", COL[s])
 	m.set_shader_parameter("radius", D.FRUIT[s].r)
 	m.set_shader_parameter("stripes", float(s))
-	st.set_material(m)
-	_cache[key] = st.commit()
-	return _cache[key]
-
-## Kenney doğa paketinin nane yeşilini sıcak çimen yeşiline çeker.
-static func _natural(src: Mesh) -> Mesh:
-	var m: Mesh = src.duplicate()
-	for i in m.get_surface_count():
-		var o := m.surface_get_material(i) as StandardMaterial3D
-		if not o: continue
-		var c := o.duplicate() as StandardMaterial3D
-		var a := c.albedo_color
-		if a.h > 0.30 and a.h < 0.55: c.albedo_color = Color.from_hsv(0.29, 0.62, a.v * 0.72)
-		c.metallic = 0.0
-		c.roughness = 0.9
-		m.surface_set_material(i, c)
-	return m
-
-## Çok sayıda aynı modeli tek çizimde basar.
-static func scatter(parent: Node, path: String, xf: Array, shadow := false) -> void:
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = _natural(mesh(path))
-	mm.instance_count = xf.size()
-	for i in xf.size(): mm.set_instance_transform(i, xf[i])
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = mm
-	if not shadow: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(mi)
+	if s == D.KARPUZ:
+		var nt := NoiseTexture2D.new()
+		nt.seamless = true
+		nt.generate_mipmaps = true
+		nt.noise = FastNoiseLite.new()
+		nt.noise.frequency = 0.03
+		m.set_shader_parameter("noise", nt)
+	m.set_shader_parameter("detail", 1.0 if near else 0.0)
+	if s == D.LIMON:
+		for q in [["tex", "diff"], ["nor", "nor_gl"], ["arm", "arm"]]:
+			m.set_shader_parameter(q[0], load("res://assets/scan/lemon/textures/lemon_%s_1k.jpg" % q[1]))
+	(out as ArrayMesh).surface_set_material(0, m)
+	_cache[key] = out
+	return out
