@@ -45,7 +45,7 @@ func _ready() -> void:
 	reset()
 	multiplayer.peer_disconnected.connect(_gone)
 	multiplayer.server_disconnected.connect(func(): _lost("Host oyundan ayrıldı."))
-	multiplayer.connection_failed.connect(func(): _lost("Bağlanılamadı. Adresi, Tailscale'i ve host'un güvenlik duvarını kontrol et."))
+	multiplayer.connection_failed.connect(func(): _lost("Bağlanılamadı. Adresi, Tailscale'i ve host'un güvenlik duvarını kontrol et. Oda dolu da olabilir."))
 	multiplayer.connected_to_server.connect(func(): hello.rpc_id(1, D.VERSION, my_name))
 	get_tree().auto_accept_quit = false
 
@@ -96,7 +96,7 @@ func start_host(load_save: bool, net: bool) -> String:
 	online = net
 	if net:
 		var peer := ENetMultiplayerPeer.new()
-		if peer.create_server(D.PORT, 1) != OK:
+		if peer.create_server(D.PORT, D.GUESTS) != OK:
 			online = false
 			return "%d portu açılamadı. Oyun zaten açık olabilir." % D.PORT
 		multiplayer.multiplayer_peer = peer

@@ -1,8 +1,9 @@
 class_name D
 ## Oyunun tüm denge değerleri burada.
 
-const VERSION := "1.1.0"
+const VERSION := "1.2.0"
 const PORT := 24545
+const GUESTS := 2   # host dışında katılabilen
 const LIMON := 0
 const KARPUZ := 1
 const GOLD_ODDS := 2000

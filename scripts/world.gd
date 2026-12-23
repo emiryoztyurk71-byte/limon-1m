@@ -565,7 +565,13 @@ func _avatar(id: int) -> Node3D:
 	var n := Node3D.new()
 	n.position = G.players[id].pos
 	add_child(n)
-	var b := Look.human(n, "m06" if id == 1 else "m04", Vector3.ZERO)
+	# Ekranda aynı karakterden iki tane olmasın.
+	var model := "m06"
+	if id != 1:
+		var used: Array = _avatars.values().map(func(q): return q.get_meta("model"))
+		model = "m09" if "m04" in used else "m04"
+	n.set_meta("model", model)
+	var b := Look.human(n, model, Vector3.ZERO)
 	b.rotation.y = PI
 	b.name = "govde"
 	var sh := Props.shovel(n)

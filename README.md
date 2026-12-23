@@ -1,13 +1,13 @@
 # 1.000.000 Limon
 
-Dağdaki 1.000.000 limonu topla, suyunu sık, sat. Sonra karpuz dağına geç. Tek kişilik veya 2 kişilik co-op.
+Dağdaki 1.000.000 limonu topla, suyunu sık, sat. Sonra karpuz dağına geç. Tek kişilik veya 3 kişiye kadar co-op.
 
-**İndir:** [LIMON_1M_v1.1.0.zip](../../raw/main/indir/LIMON_1M_v1.1.0.zip). Klasöre çıkar, `LIMON_1M.exe` dosyasını aç.
+**İndir:** [LIMON_1M_v1.2.0.zip](../../raw/main/indir/LIMON_1M_v1.2.0.zip). Klasöre çıkar, `LIMON_1M.exe` dosyasını aç.
 
 ## Arkadaşınla oyna
-1. İkiniz de Tailscale'i açın (aynı ağda olun).
-2. Biri: Arkadaşınla oyna → Yeni oyun kur. İki oyuncuda da aynı sürüm olmalı. Windows sorarsa ağ iznini verin.
-3. Diğeri: Arkadaşınla oyna → adresi yaz → Katıl. (UDP 24545)
+1. Herkes Tailscale'i açsın. Host kendi bilgisayarını diğerleriyle paylaşsın (Tailscale → Machines → Share).
+2. Biri: Arkadaşınla oyna → Yeni oyun kur. Herkeste aynı sürüm olmalı. Windows sorarsa ağ iznini verin.
+3. Diğerleri: Arkadaşınla oyna → adresi yaz → Katıl. (UDP 24545)
 
 ## Tuşlar
 WASD yürü · Shift koş · Space zıpla · Sol tık topla · 1/2/3 alet · E etkileşim (basılı tut) · Q fırlat · Tab yükseltmeler · Esc menü · F11 tam ekran
